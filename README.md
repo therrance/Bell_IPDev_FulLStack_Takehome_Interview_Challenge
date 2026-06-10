@@ -2,9 +2,79 @@
 
 A monorepo containing a **React + MUI** frontend and a **NestJS** backend, scaffolded with pnpm workspaces.
 
-> **Submission note:** My implementation notes — how to run it, the decisions I
-> made, the features I built, and how I used AI — live in
-> **[SOLUTION.md](./SOLUTION.md)**. The brief below is the original challenge.
+---
+
+## My Solution
+
+### How to Run
+
+> **Note:** Node.js **22** is required — the toolchain (Vitest 4 / Vite 8) uses APIs not available in Node 18 despite what the prerequisites below say.
+
+```bash
+# If using nvm
+nvm use 22
+
+pnpm install
+pnpm dev    # frontend :5173, backend :3000/api
+pnpm test
+```
+
+### What I Built
+
+All core requirements plus all four extension tasks:
+
+- **`GET /api/products`** — returns all products, supports `?type=` and `?search=` query params
+- **`GET /api/products/types`** — returns the distinct product type list for the filter UI
+- **`POST /api/wishlist`** — adds a product; `404` if unknown, `409` if already present
+- **`GET /api/wishlist`** — returns hydrated wishlist items
+- **`DELETE /api/wishlist/:id`** — removes an item; `404` if not present
+- **Catalog page** — responsive product grid with type filter chips, debounced search, loading skeletons, and error alerts
+- **Wishlist page** (`/wishlist`) — separate route via React Router; AppBar shows a live count badge
+- **Duplicate prevention** — `409 Conflict` with a user-visible error message in the UI
+
+### Key Decisions
+
+- **In-memory wishlist as a `Map<id, Product>`** — fits the brief; no persistence needed.
+- **`class-validator` + global `ValidationPipe`** on the backend for clean DTO validation.
+- **Typed `apiFetch` client** on the frontend — single place for base URL, `Content-Type`, and error surfacing; no third-party data-fetching library.
+- **Debounced search** (300 ms) to avoid a request on every keystroke.
+- **React Router** for the wishlist page — cleaner separation than a drawer and matches the brief's "separate view" wording.
+
+### AI Usage
+
+I used **Claude Code** (Anthropic) as a pair-programming assistant. I directed the
+architecture and reviewed/adapted every change; the AI accelerated boilerplate and
+test scaffolding. The prompts below are the key ones that shaped the solution:
+
+1. **Plan first** — _"Read the README task and the existing scaffold, then plan a
+   production-ready solution before writing any code. Call out the API endpoints,
+   module structure, and which extension tasks are worth doing."_
+
+2. **Backend — products** — _"Add a NestJS `products` module that serves
+   `products.json`. Expose `GET /api/products` with optional `?type=` and `?search=`
+   query filtering done in the service, plus `GET /api/products/types` for the filter
+   UI. Type everything with a shared `Product` model and add Vitest unit tests for the
+   filtering logic."_
+
+3. **Backend — wishlist** — _"Add an in-memory `wishlist` module. `POST /api/wishlist`
+   should validate the body with a DTO + global ValidationPipe, return `404` when the
+   product doesn't exist and `409` when it's already on the list. Add `GET /api/wishlist`
+   (hydrated products) and `DELETE /api/wishlist/:id` returning `204`. Cover the
+   add/duplicate/not-found/remove paths with tests."_
+
+4. **Frontend — data layer** — _"Build a typed `apiFetch` client that centralises the
+   base URL and surfaces non-2xx responses as errors. Add thin `products` and `wishlist`
+   API modules and hooks. No third-party data-fetching library."_
+
+5. **Frontend — UI** — _"Build the catalog with a responsive MUI product grid, type
+   filter, debounced search, loading skeletons, and error alerts. Add an Add/Remove
+   wishlist button, a separate `/wishlist` route via React Router, and a live count
+   badge in the AppBar. Show the `409` duplicate error to the user."_
+
+6. **Quality gate** — _"Run lint, format:check, test, and build across the workspace and
+   fix anything that fails until all are green."_
+
+> The full, verbatim session is in the Claude Code transcript.
 
 ---
 
@@ -12,7 +82,7 @@ A monorepo containing a **React + MUI** frontend and a **NestJS** backend, scaff
 
 ### Prerequisites
 
-- **Node.js** >= 18
+- **Node.js** >= 22 (see note above)
 - **pnpm** >= 9 (`corepack enable` to activate)
 
 ### Install & Run
